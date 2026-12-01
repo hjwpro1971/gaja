@@ -52,12 +52,12 @@
     
     
     
-    const CACHE_NAME = 'gaja-trail-cache-v241';
+    const CACHE_NAME = 'gaja-trail-cache-v242';
     window.__GAJA_CACHE_NAME = CACHE_NAME;
 
     
     (function() {
-      const APP_BUILD = 'v20261126_gps_weak_notice';
+      const APP_BUILD = 'v20261201_direction_switch';
       try {
         if (localStorage.getItem('gajago_app_build') !== APP_BUILD) {
           localStorage.setItem('gajago_app_build', APP_BUILD);
@@ -222,6 +222,17 @@
     .gps-toast.reversed {
       background: #ffebee; border: 2px solid #e57373; color: #c62828;
     }
+    
+    #dirSwitchPrompt {
+      position: fixed; top: 130px; left: 24px; right: 24px; z-index: 1100; display: none;
+      background: #fff; border: 2px solid #e57373; border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); text-align: center;
+    }
+    #dirSwitchPrompt .dir-switch-q { font-size: 17px; font-weight: 800; color: #333; margin-bottom: 10px; }
+    #dirSwitchPrompt .dir-switch-btns { display: flex; gap: 10px; }
+    #dirSwitchPrompt button { flex: 1; font-size: 17px; font-weight: 800; padding: 12px 0; border-radius: 12px; border: 2px solid #2e7d32; }
+    #dirSwitchPrompt .dir-switch-ok { background: #2e7d32; color: #fff; }
+    #dirSwitchPrompt .dir-switch-no { background: #fff; color: #2e7d32; }
     
     .gps-waiting-overlay {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -602,6 +613,14 @@
 
 
 <div class="gps-toast" id="gpsToast"></div>
+
+<div id="dirSwitchPrompt" role="dialog" aria-label="방향 전환 확인">
+  <div class="dir-switch-q">방향을 전환할까요?</div>
+  <div class="dir-switch-btns">
+    <button type="button" class="dir-switch-ok" onclick="confirmDirectionSwitch()">확인</button>
+    <button type="button" class="dir-switch-no" onclick="declineDirectionSwitch()">취소</button>
+  </div>
+</div>
 
 
 <div id="appVersionBadge" onclick="showVersionDetail()"></div>
@@ -2814,12 +2833,115 @@
   }
 
   
+  
+  
+  const DIR_SWITCH_NEAR_M = 25;          
+  const DIR_SWITCH_OPPOSITE_DEG = 120;   
+  const DIR_SWITCH_MOVE_MATCH_DEG = 70;  
+  let directionSwitchCandidateIdx = -1;
+  let directionSwitchDeclined = false;   
+  function sectionAt(idx) {
+    return { fromMilestone: currentMilestones[idx], toMilestone: currentMilestones[idx + 1], isForward: true };
+  }
+  
+  function courseBearingAt(routeDistance) {
+    const a = pointAtCumulativeDistance(currentPoints, cumulativeDistances, Math.max(0, routeDistance - 8));
+    const b = pointAtCumulativeDistance(currentPoints, cumulativeDistances, routeDistance + 8);
+    if (!a || !b || (a.lat === b.lat && a.lon === b.lon)) return null;
+    return calculateBearing(a.lat, a.lon, b.lat, b.lon);
+  }
+  
+  function findOppositePassSection(lat, lon, section, proj) {
+    if (!section || !proj || !currentMilestones || currentMilestoneIdx < 0) return -1;
+    const here = courseBearingAt(proj.routeDistance);
+    if (here === null) return -1;
+    const cands = [];
+    for (let i = 0; i < currentMilestones.length - 1; i++) {
+      if (i === currentMilestoneIdx) continue;
+      const pj = projectOntoCurrentSection(lat, lon, sectionAt(i));
+      if (!pj || pj.distance > DIR_SWITCH_NEAR_M) continue;
+      const brg = courseBearingAt(pj.routeDistance);
+      if (brg === null || Math.abs(shortestAngleDiff(brg, here)) < DIR_SWITCH_OPPOSITE_DEG) continue;
+      cands.push({ i, dist: pj.distance });
+    }
+    if (!cands.length) return -1;
+    
+    const myLeg = legOfSection(currentMilestoneIdx);
+    const otherLeg = myLeg ? cands.filter(c => legOfSection(c.i) !== myLeg) : [];
+    const pool = otherLeg.length ? otherLeg : cands;
+    
+    const minDist = Math.min(...pool.map(c => c.dist));
+    const order = i => (i > currentMilestoneIdx ? i - currentMilestoneIdx : currentMilestones.length + currentMilestoneIdx - i);
+    return pool.filter(c => c.dist <= minDist + 10).reduce((x, y) => (order(y.i) < order(x.i) ? y : x)).i;
+  }
+  function hideDirectionSwitchPrompt() {
+    directionSwitchCandidateIdx = -1;
+    const el = document.getElementById('dirSwitchPrompt');
+    if (el) el.style.display = 'none';
+  }
+  
+  function updateDirectionSwitchPrompt(lat, lon, section, proj) {
+    if (directionSwitchDeclined || pendingRoundTripPair || (!isReverseDirectionWarning && !isOffTrailState)) { hideDirectionSwitchPrompt(); return; }
+    const idx = findOppositePassSection(lat, lon, section, proj);
+    if (idx < 0) { hideDirectionSwitchPrompt(); return; }
+    if (!isReverseDirectionWarning) {
+      const pj = projectOntoCurrentSection(lat, lon, sectionAt(idx));
+      const brg = pj ? courseBearingAt(pj.routeDistance) : null;
+      if (brg === null || lastMovementVectorHeading === null || Math.abs(shortestAngleDiff(lastMovementVectorHeading, brg)) > DIR_SWITCH_MOVE_MATCH_DEG) { hideDirectionSwitchPrompt(); return; }
+    }
+    directionSwitchCandidateIdx = idx;
+    const el = document.getElementById('dirSwitchPrompt');
+    if (!el) return;
+    const toast = document.getElementById('gpsToast');
+    if (toast && toast.style.display !== 'none') el.style.top = (toast.getBoundingClientRect().bottom + 10) + 'px';
+    el.style.display = 'block';
+  }
+  function declineDirectionSwitch() {
+    directionSwitchDeclined = true;
+    hideDirectionSwitchPrompt();
+  }
+  window.declineDirectionSwitch = declineDirectionSwitch;
+  
+  function confirmDirectionSwitch() {
+    const idx = directionSwitchCandidateIdx;
+    hideDirectionSwitchPrompt();
+    if (idx < 0 || !currentMilestones[idx] || !currentMilestones[idx + 1] || !lastKnownPos) return;
+    currentMilestoneIdx = idx;
+    nextMilestoneIdx = idx + 1;
+    priorSectionIdx = idx;
+    pendingRoundTripPair = null; pendingDirectionConfirmHeading = null; pendingDirectionConfirmStreak = 0;
+    pendingConfirmStartPos = null; pendingWindowCount = 0; pendingSwitchVotes = 0;
+    sectionAdvanceConfirmStreak = 0;
+    sectionApproachState = null; lastAppliedFarBearing = null; farDriftStreak = 0; lastAppliedFarRouteDistance = null;
+    isReverseDirectionWarning = false; reverseWarningStreak = 0; lastRouteDistanceForReverseCheck = null;
+    isOffTrailState = false; offTrailStreakCount = 0; enterStreakCount = 0; returnStreakCount = 0;
+    postArrivalArrowFixCount = null; postArrivalArrowMilestoneKey = null;
+    currentRotationOriginDist = null;
+    
+    const pj = projectOntoCurrentSection(lastKnownPos.lat, lastKnownPos.lon, sectionAt(idx));
+    if (pj) {
+      const nowMs = Date.now();
+      if (getTurnDistM() !== null) updateHikingSession({ turnReached: legOfSection(idx) === 'back', lastSeen: { t: nowMs, d: outEquivalentDist(pj.routeDistance) } });
+      else updateHikingSession({ lastSeenRd: { t: nowMs, rd: pj.routeDistance } });
+    }
+    const toast = document.getElementById('gpsToast');
+    if (toast && toast.classList.contains('reversed')) { toast.style.display = 'none'; toast.className = 'gps-toast'; }
+    updateGpsMarkerWarningStyle();
+    const result = updateGajaMap(lastKnownPos.lat, lastKnownPos.lon);
+    if (result) {
+      updateSegmentRotationTrigger(result.section, false, null);
+      if (rotationAppliedSinceFix) updateHikingSession({ lastBearing: mapRotationDeg });
+    }
+    showToastBadge('🔁 진행 방향을 바꿨습니다.');
+  }
+  window.confirmDirectionSwitch = confirmDirectionSwitch;
 
   
 
   
 
   
+
   
   
   const ROUNDTRIP_NET_MOVE_MIN_M = 10;
@@ -3564,6 +3686,7 @@
 
     if (currentMilestoneIdx >= 0 && !pendingRoundTripPair) priorSectionIdx = currentMilestoneIdx;
     rotationAppliedSinceFix = false; 
+    hideDirectionSwitchPrompt(); directionSwitchDeclined = false;
     currentMilestoneIdx = -1;
     nextMilestoneIdx = -1;
 
@@ -4482,6 +4605,7 @@
 
     const routeKey = makeRouteKey(courseName, sourceUrl);
     currentRouteKey = routeKey;
+    hideDirectionSwitchPrompt(); directionSwitchDeclined = false;
     myCourseTabKey = normalizeCourseKey(courseName, sourceUrl) || routeKey;
     claimCourseTab(); 
     const session = loadHikingSession();
@@ -6051,6 +6175,7 @@
   window.confirmEndHike = confirmEndHike;
 
   function stopGpsTracking() {
+    hideDirectionSwitchPrompt(); directionSwitchDeclined = false;
     const btn = document.getElementById('gpsBtn');
     const toast = document.getElementById('gpsToast');
     setHeadingUpMode(false, true);
@@ -6574,6 +6699,7 @@
           } else {
             reverseWarningStreak = 0;
             isReverseDirectionWarning = false;
+            directionSwitchDeclined = false; 
           }
         }
 
@@ -6634,6 +6760,7 @@
             reverseToast.innerText = '↩️ 역방향으로 가고 있습니다';
           }
         }
+        updateDirectionSwitchPrompt(lat, lon, section, sectionProj); 
 
         
         if (!userGpsMarker) {
