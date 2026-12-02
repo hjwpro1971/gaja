@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#065f46">
+  <title> 월별 산행지 관리 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7f5;
+      color: #1e293b;
+    }
+    /* Custom scrollbar for clean tables & tabs */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    .tab-active {
+      background-color: #065f46;
+      color: #ffffff;
+      box-shadow: 0 4px 10px -2px rgba(6, 95, 70, 0.35);
+    }
+    .glass-header {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #047857 100%);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    /* 모바일: 표 대신 카드 목록 */
+    #hikingTableWrap{display:none}
+    #hikingCards{display:grid;gap:8px}
+    @media (min-width:768px){#hikingTableWrap{display:block}#hikingCards{display:none}}
+    .mc{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px}
+    .mc-top{display:flex;align-items:center;gap:8px}
+    .mc-m{background:#ecfdf5;color:#065f46;font-weight:700;font-size:12px;border-radius:8px;padding:3px 9px;white-space:nowrap}
+    .mc-n{font-weight:700;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+    .mc-c{font-weight:800;font-size:12px;border-radius:99px;padding:2px 10px;border:1px solid #e2e8f0;background:#f1f5f9;white-space:nowrap}
+    .mc-c.a{background:#fef3c7;color:#92400e;border-color:#fde68a}.mc-c.b{background:#d1fae5;color:#065f46;border-color:#a7f3d0}
+    .mc-y{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+    .mc-note{font-size:12px;color:#64748b;margin-top:6px}
+    .mc-act{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+    .mc-act button,.mc-act a{min-height:40px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;border:0;text-decoration:none}
+    .b-add{background:#ecfdf5;color:#047857}.b-edit{background:#f1f5f9;color:#334155}.b-del{background:#fff1f2;color:#e11d48}.b-map{background:#065f46;color:#fff;margin-left:auto}
+    .maplink{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:#047857;text-decoration:none;border:1px solid #a7f3d0;border-radius:6px;padding:0 6px;vertical-align:middle}
+    @media (max-width:640px){input,select,textarea{font-size:16px !important}}
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-3\.5{left:0.875rem}.right-0{right:0px}.right-2\.5{right:0.625rem}.right-5{right:1.25rem}.top-1\/2{top:50%}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:0.25rem;margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-8{margin-top:2rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-56{height:14rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.max-h-56{max-height:14rem}.min-h-screen{min-height:100vh}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-24{width:6rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-44{width:11rem}.w-52{width:13rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-0{min-width:0px}.min-w-\[120px\]{min-width:120px}.min-w-\[140px\]{min-width:140px}.min-w-\[220px\]{min-width:220px}.max-w-7xl{max-width:80rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.divide-slate-200 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240 / var(--tw-divide-opacity, 1))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-md{border-radius:0.375rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-emerald-100{--tw-border-opacity:1;border-color:rgb(209 250 229 / var(--tw-border-opacity, 1))}.border-emerald-300\/30{border-color:rgb(110 231 183 / 0.3)}.border-emerald-300\/40{border-color:rgb(110 231 183 / 0.4)}.border-emerald-600\/25{border-color:rgb(5 150 105 / 0.25)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-black\/20{background-color:rgb(0 0 0 / 0.2)}.bg-emerald-400\/20{background-color:rgb(52 211 153 / 0.2)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-50\/80{background-color:rgb(236 253 245 / 0.8)}.bg-emerald-500\/30{background-color:rgb(16 185 129 / 0.3)}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-emerald-900{--tw-bg-opacity:1;background-color:rgb(6 78 59 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-50\/60{background-color:rgb(248 250 252 / 0.6)}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.p-1{padding:0.25rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-14{padding-top:3.5rem;padding-bottom:3.5rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.pb-1{padding-bottom:0.25rem}.pb-2{padding-bottom:0.5rem}.pb-3{padding-bottom:0.75rem}.pl-9{padding-left:2.25rem}.pr-1{padding-right:0.25rem}.pr-2{padding-right:0.5rem}.pr-8{padding-right:2rem}.pt-2{padding-top:0.5rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-100\/90{color:rgb(209 250 229 / 0.9)}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-teal-700{--tw-text-opacity:1;color:rgb(15 118 110 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.placeholder\:text-slate-400::placeholder{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.hover\:bg-black\/30:hover{background-color:rgb(0 0 0 / 0.3)}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500\/40:hover{background-color:rgb(16 185 129 / 0.4)}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-50\/40:hover{background-color:rgb(236 253 245 / 0.4)}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-emerald-600:focus{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-emerald-500\/20:focus{--tw-ring-color:rgb(16 185 129 / 0.2)}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:w-64{width:16rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:gap-2\.5{gap:0.625rem}.sm\:gap-4{gap:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:table-cell{display:table-cell}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}.md\:justify-between{justify-content:space-between}}@media (min-width: 1024px){.lg\:col-span-1{grid-column:span 1 / span 1}.lg\:col-span-2{grid-column:span 2 / span 2}.lg\:col-span-3{grid-column:span 3 / span 3}.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}.lg\:px-8{padding-left:2rem;padding-right:2rem}}</style></head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Hero Header -->
+  <header class="glass-header text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20 shadow-inner shrink-0">
+            <!-- Mountain SVG Icon -->
+            <svg class="w-7 h-7 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 20h18L14.5 7.5 10.5 14l-2.5-3.5L3 20z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.5 7.5L12 11.5l1.5 1.5 2-1.5"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight"> 월별 산행지 관리 대시보드</h1>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+                자동 저장 활성화
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">
+              월별 산행 기록 조회 · 신규 산행지 및 방문 연도 추가 · 엑셀(CSV) 및 독립 HTML 파일 저장
+            </p>
+          </div>
+        </div>
+
+        <!-- Export / Backup Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            엑셀(CSV) 내보내기
+          </button>
+          <button onclick="exportStandaloneHTML()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/40 text-white border border-emerald-300/40 font-semibold text-xs sm:text-sm transition cursor-pointer" title="현재까지 추가·수정된 데이터가 포함된 HTML 파일을 컴퓨터에 영구 저장합니다">
+            <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+            </svg>
+            HTML 파일로 백업 저장
+          </button>
+          <div class="relative inline-block">
+            <button onclick="toggleBackupMenu()" id="backupMenuBtn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-black/20 hover:bg-black/30 text-emerald-100 border border-white/15 font-medium text-xs sm:text-sm transition cursor-pointer">
+              데이터 관리
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </button>
+            <div id="backupMenu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white text-slate-700 shadow-xl border border-slate-200 py-1.5 z-50 text-sm">
+              <button onclick="exportJSON(); toggleBackupMenu();" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                <span>📦</span> JSON 백업 파일 다운로드
+              </button>
+              <label class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                <span>📂</span> JSON 백업 불러오기
+                <input type="file" accept=".json" onchange="importJSON(event); toggleBackupMenu();" class="hidden">
+              </label>
+              <div class="border-t border-slate-100 my-1"></div>
+              <button onclick="openResetModal(); toggleBackupMenu();" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                <span>🔄</span> 원본 엑셀 데이터로 초기화
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    
+
+    <!-- Add New Hiking Record Card -->
+    <section class="bg-white rounded-2xl border-2 border-emerald-600/25 shadow-sm overflow-hidden">
+      <div class="bg-emerald-50/80 px-5 py-3.5 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white flex items-center justify-center text-sm font-bold">+</span>
+          <h2 class="text-base font-bold text-emerald-950">새로운 산행지 / 방문 기록 입력</h2>
+        </div>
+        <p class="text-xs text-emerald-700">
+          * 해당 월에 이미 등록된 산행지를 입력하면 기존 기록에 연도와 횟수가 자동 합산됩니다.
+        </p>
+      </div>
+
+      <form id="addRecordForm" onsubmit="handleAddRecord(event)" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+        <!-- Month Select -->
+        <div class="lg:col-span-2">
+          <label for="inputMonth" class="block text-xs font-bold text-slate-700 mb-1.5">산행 월 <span class="text-rose-500">*</span></label>
+          <select id="inputMonth" required="" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+            <option value="1">1월</option>
+            <option value="2">2월</option>
+            <option value="3">3월</option>
+            <option value="4">4월</option>
+            <option value="5">5월</option>
+            <option value="6">6월</option>
+            <option value="7">7월</option>
+            <option value="8">8월</option>
+            <option value="9">9월</option>
+            <option value="10">10월</option>
+            <option value="11">11월</option>
+            <option value="12">12월</option>
+          </select>
+        </div>
+
+        <!-- Mountain Name Input with Autocomplete -->
+        <div class="lg:col-span-4">
+          <label for="inputMountain" class="block text-xs font-bold text-slate-700 mb-1.5">산행지명 <span class="text-rose-500">*</span></label>
+          <input type="text" id="inputMountain" list="mountainSuggestions" placeholder="예: 지리산, 설악산, 북한산..." required="" autocomplete="off" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+          <datalist id="mountainSuggestions"><option value="가거도"></option><option value="가령산도명산"></option><option value="가리산"></option><option value="가리왕산"></option><option value="가야,남산"></option><option value="가야산"></option><option value="가온산"></option><option value="가은산"></option><option value="가지산"></option><option value="간월산신불산"></option><option value="갈기산"></option><option value="갈론계곡"></option><option value="갈모봉"></option><option value="감악산"></option><option value="감암산"></option><option value="갑하산우산봉"></option><option value="강천산"></option><option value="개도"></option><option value="거금도"></option><option value="거망산"></option><option value="거문도백도"></option><option value="거문도불탄봉"></option><option value="계관산"></option><option value="계룡관암산"></option><option value="계룡산"></option><option value="계룡산체육대회"></option><option value="계방산"></option><option value="계족산"></option><option value="고려산"></option><option value="고한운반고도"></option><option value="공작산"></option><option value="관악산"></option><option value="광덕산"></option><option value="광양매화성진"></option><option value="괘관산"></option><option value="구담봉옥순봉"></option><option value="구룡산"></option><option value="구만산"></option><option value="구병산"></option><option value="구봉대산"></option><option value="구봉산"></option><option value="구수산"></option><option value="군자산"></option><option value="금강산"></option><option value="금강송길"></option><option value="금산"></option><option value="금성산"></option><option value="금수산"></option><option value="금오도"></option><option value="금오산"></option><option value="금원기백산"></option><option value="금원산"></option><option value="금정산"></option><option value="기백산금원산"></option><option value="낙영도명산"></option><option value="남덕유(옥-토)"></option><option value="남덕유산"></option><option value="남산"></option><option value="남산제일봉"></option><option value="남해금산"></option><option value="남해망운산"></option><option value="내변산"></option><option value="내연산"></option><option value="내장산"></option><option value="노인봉"></option><option value="노인봉소금강"></option><option value="노자가라망산"></option><option value="노자가라산"></option><option value="노자가락산"></option><option value="노자산"></option><option value="농경봉"></option><option value="농권봉제왕산"></option><option value="달마산"></option><option value="대각산"></option><option value="대관령능경봉"></option><option value="대금산"></option><option value="대덕산"></option><option value="대둔산"></option><option value="대둔산남릉"></option><option value="대봉산"></option><option value="대산"></option><option value="대성산"></option><option value="대야산"></option><option value="대전둘레길4"></option><option value="덕룡산"></option><option value="덕룡주작산"></option><option value="덕산계곡"></option><option value="덕유산"></option><option value="덕항산"></option><option value="도락산"></option><option value="도명산"></option><option value="도봉산"></option><option value="도장산"></option><option value="돌산"></option><option value="동산"></option><option value="동석산"></option><option value="동악산"></option><option value="두륜산"></option><option value="두위봉"></option><option value="두타산"></option><option value="두타청옥산"></option><option value="둔덕산"></option><option value="둔철산"></option><option value="마니산"></option><option value="마분봉악휘봉"></option><option value="마산무학산"></option><option value="마산봉"></option><option value="마이산"></option><option value="막장봉"></option><option value="만덕산"></option><option value="망덕봉"></option><option value="망월봉"></option><option value="매물도장군봉"></option><option value="매화산"></option><option value="명지산"></option><option value="모악산"></option><option value="무등산"></option><option value="무학산"></option><option value="문덕봉"></option><option value="문복산"></option><option value="문수봉"></option><option value="미륵산"></option><option value="미인봉"></option><option value="민둥산"></option><option value="민주지산"></option><option value="밀양백운가지"></option><option value="바래봉"></option><option value="방장산"></option><option value="방태산"></option><option value="백덕산"></option><option value="백덕산사자산"></option><option value="백두산"></option><option value="백아산"></option><option value="백암산"></option><option value="백운산"></option><option value="백학산"></option><option value="백화산"></option><option value="벽방산"></option><option value="변산비룡산"></option><option value="변산쇠뿔바위"></option><option value="병풍산"></option><option value="보길도"></option><option value="보해산"></option><option value="복계산"></option><option value="복바위산"></option><option value="복한산"></option><option value="봉명산"></option><option value="부봉월항삼봉"></option><option value="부산금정산"></option><option value="북설악"></option><option value="북한산"></option><option value="북한산12성문"></option><option value="북한산백운대"></option><option value="북한산비봉의상"></option><option value="불갑산"></option><option value="불곡산"></option><option value="불암산수락산"></option><option value="불암수락산"></option><option value="블루로드"></option><option value="비금도"></option><option value="비룡산"></option><option value="비슬산"></option><option value="사랑산"></option><option value="사량도지리산"></option><option value="사량도칠현산"></option><option value="산막이길"></option><option value="삼봉산"></option><option value="삼신봉"></option><option value="삼악산"></option><option value="삼정두타청옥"></option><option value="상왕봉"></option><option value="상황봉"></option><option value="새재길"></option><option value="서대산"></option><option value="서울도성종주"></option><option value="석룡산"></option><option value="선각산"></option><option value="선달산"></option><option value="선운산"></option><option value="선유도"></option><option value="선유도구불길"></option><option value="선자령"></option><option value="선주봉"></option><option value="설악산"></option><option value="설흘산"></option><option value="성재산"></option><option value="성제봉"></option><option value="성치산"></option><option value="세평길"></option><option value="소매물도"></option><option value="소백산"></option><option value="소요산"></option><option value="속리산"></option><option value="솔향기길"></option><option value="수도산모티길"></option><option value="수리봉석화봉"></option><option value="수우도온박산"></option><option value="수우드온박산"></option><option value="식장산"></option><option value="신불산"></option><option value="신선봉"></option><option value="신선봉마패봉"></option><option value="신선봉부봉"></option><option value="신시대각산"></option><option value="신시도대각산"></option><option value="아미산"></option><option value="아침가리골"></option><option value="체육대회"></option><option value="악휘봉"></option><option value="양산천성산"></option><option value="연인산"></option><option value="연화도"></option><option value="연화산"></option><option value="영남알프스"></option><option value="영덕블루로드"></option><option value="영제봉"></option><option value="영취산"></option><option value="예봉산운길산"></option><option value="오대산"></option><option value="오봉산"></option><option value="오산"></option><option value="오서산"></option><option value="옥룡설산"></option><option value="옥순.구담봉"></option><option value="와룡산"></option><option value="완택산"></option><option value="왕산"></option><option value="욕지도"></option><option value="욕지도섬산행"></option><option value="욕지도연화봉"></option><option value="욕지도천황산"></option><option value="용궐산"></option><option value="용문산"></option><option value="용봉/수원산"></option><option value="용봉산"></option><option value="용석봉"></option><option value="용소골"></option><option value="용추산"></option><option value="우동산"></option><option value="우두산"></option><option value="운달산"></option><option value="운문산"></option><option value="운악산"></option><option value="운암산"></option><option value="운장산"></option><option value="운장산,연석산"></option><option value="울릉도성인봉"></option><option value="울진소나무숲"></option><option value="웅석봉"></option><option value="월류봉"></option><option value="월악산"></option><option value="월출산"></option><option value="위봉산"></option><option value="유명산"></option><option value="육백산"></option><option value="의룡익건산"></option><option value="일림산"></option><option value="자굴산"></option><option value="작성산동산"></option><option value="잣봉"></option><option value="장군봉"></option><option value="장군봉완주"></option><option value="장령산"></option><option value="장안산"></option><option value="재악산"></option><option value="적상산"></option><option value="전관산"></option><option value="전주산"></option><option value="점봉산곰배령"></option><option value="정산도"></option><option value="제비봉"></option><option value="조계산"></option><option value="조령산"></option><option value="좌구산"></option><option value="주왕산"></option><option value="주월산"></option><option value="주자도"></option><option value="주작산"></option><option value="주작산덕룡산"></option><option value="주흘산"></option><option value="중대봉"></option><option value="중원산"></option><option value="지리산"></option><option value="지리삼봉산"></option><option value="지심도"></option><option value="지장산"></option><option value="진악산"></option><option value="진해웅산"></option><option value="쫓비산"></option><option value="천관산"></option><option value="천마산"></option><option value="천반산"></option><option value="천주산"></option><option value="천태산"></option><option value="청계산"></option><option value="청량산"></option><option value="청산도"></option><option value="청산도보적산"></option><option value="청원구룡산(병천)"></option><option value="청화산"></option><option value="초암산"></option><option value="추월산"></option><option value="추풍용문산"></option><option value="축령산"></option><option value="치악산"></option><option value="칠갑산"></option><option value="칠보산"></option><option value="칠보산악휘봉"></option><option value="태백금대봉"></option><option value="태백산"></option><option value="태백운한고도"></option><option value="태산"></option><option value="태산노산"></option><option value="태화산"></option><option value="토함산"></option><option value="팔각산"></option><option value="팔공산"></option><option value="팔봉산"></option><option value="팔영산"></option><option value="하설산"></option><option value="한라산"></option><option value="함백산"></option><option value="해명산"></option><option value="해파랑길(울산)"></option><option value="향일암"></option><option value="현성산"></option><option value="현성산금원산"></option><option value="호구산"></option><option value="홍도흑산도"></option><option value="화악산"></option><option value="화왕산"></option><option value="황매산"></option><option value="황산"></option><option value="황석,거망산"></option><option value="황석거망산"></option><option value="황석산"></option><option value="황악산"></option><option value="황장산"></option><option value="황정산"></option><option value="흑석산"></option><option value="흘림골"></option><option value="희양산"></option></datalist>
+        </div>
+
+        <!-- Year(s) Input -->
+        <div class="lg:col-span-3">
+          <label for="inputYears" class="block text-xs font-bold text-slate-700 mb-1.5">방문 연도 <span class="text-rose-500">*</span></label>
+          <input type="text" id="inputYears" value="2026" placeholder="예: 2026 또는 2025, 2026" required="" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+        </div>
+
+        <!-- Optional Note -->
+        <div class="lg:col-span-2">
+          <label for="inputNote" class="block text-xs font-bold text-slate-700 mb-1.5">메모 (선택)</label>
+          <input type="text" id="inputNote" placeholder="코스, 동행 등" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+        </div>
+
+        <!-- Submit Button -->
+        <div class="lg:col-span-1">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-1 cursor-pointer">
+            <span>등록</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- View Mode Switcher & Month Filter Tabs -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-slate-100">
+        <!-- View Mode Buttons -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 self-start">
+          <button id="viewModeListBtn" onclick="setViewMode('list')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-emerald-800 shadow-sm">
+            📋 월별 산행지 상세 목록
+          </button>
+          <button id="viewModeSummaryBtn" onclick="setViewMode('summary')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+            📊 월별 통계 및 전체 요약표
+          </button>
+        </div>
+
+        <!-- Search & Sort Controls (Visible in List Mode) -->
+        <div id="listControls" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <input type="text" id="searchInput" oninput="handleSearch()" placeholder="산행지명 또는 연도 검색..." class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer">
+              ✕
+            </button>
+          </div>
+
+          <select id="sortSelect" onchange="renderCurrentView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:bg-white focus:border-emerald-600 outline-none cursor-pointer">
+            <option value="countDesc">산행 횟수 많은 순</option>
+            <option value="monthAsc">월별 순서 (1월→12월)</option>
+            <option value="nameAsc">산행지 가나다 순</option>
+            <option value="recentYear">최근 방문 연도 순</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Month Filter Pills (Only shown in List View) -->
+      <div id="monthTabsWrapper" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <button onclick="selectMonth('all')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 tab-active">
+          <span>전체</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white">867</span>
+        </button>
+      
+          <button onclick="selectMonth(1)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>1월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">71</span>
+          </button>
+        
+          <button onclick="selectMonth(2)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>2월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">63</span>
+          </button>
+        
+          <button onclick="selectMonth(3)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>3월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">80</span>
+          </button>
+        
+          <button onclick="selectMonth(4)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>4월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">73</span>
+          </button>
+        
+          <button onclick="selectMonth(5)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>5월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">75</span>
+          </button>
+        
+          <button onclick="selectMonth(6)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>6월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">76</span>
+          </button>
+        
+          <button onclick="selectMonth(7)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>7월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">74</span>
+          </button>
+        
+          <button onclick="selectMonth(8)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>8월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">67</span>
+          </button>
+        
+          <button onclick="selectMonth(9)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>9월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">56</span>
+          </button>
+        
+          <button onclick="selectMonth(10)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>10월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">77</span>
+          </button>
+        
+          <button onclick="selectMonth(11)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>11월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">80</span>
+          </button>
+        
+          <button onclick="selectMonth(12)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+            <span>12월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-slate-600">75</span>
+          </button>
+        </div>
+
+      <!-- VIEW 1: Detailed Hiking Table -->
+      <div id="listViewContainer">
+        <div class="flex items-center justify-between mb-3">
+          <p id="filterStatusText" class="text-xs sm:text-sm font-medium text-slate-600">전체 월 산행지 <span class="font-bold text-emerald-700">581</span>곳 (누적 산행 <span class="font-bold text-emerald-700">867</span>회)</p>
+        </div>
+
+        <div id="hikingTableWrap" class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                <th class="py-3 px-4 w-20 text-center">월</th>
+                <th class="py-3 px-4 min-w-[140px]">산행지</th>
+                <th class="py-3 px-4 w-24 text-center">횟수</th>
+                <th class="py-3 px-4 min-w-[220px]">방문 연도</th>
+                <th class="py-3 px-4 min-w-[120px] hidden md:table-cell">메모</th>
+                <th class="py-3 px-4 w-44 text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="hikingTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div id="hikingCards"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-14 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+            ⛰️
+          </div>
+          <p class="text-base font-bold text-slate-700">검색 조건에 일치하는 산행지가 없습니다.</p>
+          <p class="text-xs text-slate-500 mt-1">다른 검색어를 입력하거나 상단 입력창에서 새로운 산행지를 추가해보세요.</p>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Monthly Summary & Visual Analytics -->
+      <div id="summaryViewContainer" class="hidden space-y-6">
+        <!-- Monthly Bar Chart & Top 10 Mountains -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Monthly Distribution Chart -->
+          <div class="lg:col-span-7 bg-slate-50/70 rounded-2xl p-5 border border-slate-200/80">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-800">월별 누적 산행 횟수 분포</h3>
+                <p class="text-xs text-slate-500">막대를 클릭하면 해당 월의 산행지 상세 목록으로 이동합니다</p>
+              </div>
+            </div>
+            <div id="monthlyChartContainer" class="h-56 flex items-end justify-between gap-1.5 sm:gap-2.5 pt-6 pb-2 px-1">
+              <!-- Bars rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Top 10 All-Time Mountains -->
+          <div class="lg:col-span-5 bg-slate-50/70 rounded-2xl p-5 border border-slate-200/80">
+            <div class="mb-3">
+              <h3 class="text-base font-bold text-slate-800">통산 최다 방문 산행지 TOP 10</h3>
+              <p class="text-xs text-slate-500">1월~12월 전체 합산 기준</p>
+            </div>
+            <div id="topMountainsList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <!-- Top 10 rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Summary Table (Matches Excel Sheet 2: 월별 전체 목록) -->
+        <div>
+          <h3 class="text-base font-bold text-slate-800 mb-3">월별 전체 목록 요약표 (많이 간 순 정렬)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-emerald-900 text-white text-xs font-bold">
+                  <th class="py-3 px-4 w-20 text-center">월</th>
+                  <th class="py-3 px-4 w-24 text-center">총 횟수</th>
+                  <th class="py-3 px-4 w-24 text-center">산행지 수</th>
+                  <th class="py-3 px-4">전체 산행지 (방문 횟수 순)</th>
+                </tr>
+              </thead>
+              <tbody id="monthlySummaryTableBody" class="divide-y divide-slate-200 text-sm bg-white">
+                <!-- Summary rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quick Add Year Modal -->
+  <div id="quickYearModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-800">방문 연도 추가</h3>
+        <button onclick="closeQuickYearModal()" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitQuickYear(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="quickYearRecordId">
+        <div class="bg-emerald-50 rounded-xl p-3.5 border border-emerald-100">
+          <p class="text-xs text-emerald-700 font-semibold">대상 산행지</p>
+          <p id="quickYearTargetLabel" class="text-base font-extrabold text-emerald-950 mt-0.5">1월 - 한라산</p>
+        </div>
+        <div>
+          <label for="quickYearInput" class="block text-xs font-bold text-slate-700 mb-1.5">추가할 방문 연도 (여러 해는 쉼표로 구분)</label>
+          <input type="text" id="quickYearInput" value="2026" required="" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeQuickYearModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm cursor-pointer">연도 추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Record Modal -->
+  <div id="editModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-800">산행 기록 수정</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitEditRecord(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="editRecordId">
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="editMonth" class="block text-xs font-bold text-slate-700 mb-1.5">산행 월</label>
+            <select id="editMonth" required="" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold focus:border-emerald-600 outline-none">
+              <option value="1">1월</option>
+              <option value="2">2월</option>
+              <option value="3">3월</option>
+              <option value="4">4월</option>
+              <option value="5">5월</option>
+              <option value="6">6월</option>
+              <option value="7">7월</option>
+              <option value="8">8월</option>
+              <option value="9">9월</option>
+              <option value="10">10월</option>
+              <option value="11">11월</option>
+              <option value="12">12월</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label for="editMountain" class="block text-xs font-bold text-slate-700 mb-1.5">산행지명</label>
+            <input type="text" id="editMountain" required="" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-emerald-600 outline-none">
+          </div>
+        </div>
+        <div>
+          <label for="editYears" class="block text-xs font-bold text-slate-700 mb-1.5">방문 연도 목록 (쉼표로 구분, 입력 개수만큼 횟수 자동 계산)</label>
+          <input type="text" id="editYears" required="" placeholder="예: 2015, 2018, 2024" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 outline-none">
+        </div>
+        <div>
+          <label for="editNote" class="block text-xs font-bold text-slate-700 mb-1.5">메모</label>
+          <input type="text" id="editNote" placeholder="코스 또는 비고 입력" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm cursor-pointer">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete / Reset Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-800">확인</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm cursor-pointer">취소</button>
+        <button id="confirmModalActionBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p> 월별 산행지 관리 대시보드 · 브라우저 자동 저장(LocalStorage) 지원</p>
+      <p>다른 PC로 이동 시 상단의 <strong class="text-emerald-700">[HTML 파일로 백업 저장]</strong> 또는 <strong class="text-emerald-700">[엑셀(CSV) 내보내기]</strong>를 이용하세요.</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED INITIAL DATASET (581 rows from _월별_산행지.xlsx)
+    // Format: [month, mountainName, [years...]] or [month, mountainName, [years...], note]
+    // =========================================================================
+    const INITIAL_DATA = [[1,"한라산",[2007,2010,2011,2014,2015,2024]],[1,"소백산",[2011,2014,2017,2018,2020]],[1,"지리산",[2008,2011,2012,2015,2016]],[1,"태백산",[2005,2007,2012,2018,2023]],[1,"계방산",[2005,2009,2013,2019]],[1,"민주지산",[2008,2014,2015,2018]],[1,"덕유산",[2005,2015,2018]],[1,"무등산",[2005,2010,2016]],[1,"선자령",[2007,2010,2019]],[1,"함백산",[2010,2016,2020]],[1,"남덕유산",[2017,2023]],[1,"내장산",[2009,2019]],[1,"백덕산",[2008,2024]],[1,"운장산",[2012,2016]],[1,"장안산",[2006,2013]],[1,"치악산",[2011,2015]],[1,"가리왕산",[2017]],[1,"계룡산",[2005]],[1,"구봉산",[2020]],[1,"대덕산",[2022]],[1,"마이산",[2016]],[1,"백화산",[2009]],[1,"속리산",[2013]],[1,"수우드온박산",[2013]],[1,"오대산",[2006]],[1,"우동산",[2008]],[1,"우두산",[2007]],[1,"운장산,연석산",[2019]],[1,"월악산",[2014]],[1,"주흘산",[2006]],[1,"천태산",[2021]],[1,"태백운한고도",[2022]],[1,"황악산",[2021]],[1,"희양산",[2012]],[2,"소백산",[2007,2008,2012,2015,2024]],[2,"설악산",[2009,2012,2015,2016]],[2,"가야산",[2014,2017,2021]],[2,"장안산",[2010,2016,2018]],[2,"구병산",[2012,2014]],[2,"남덕유산",[2005,2010]],[2,"무등산",[2013,2018]],[2,"민주지산",[2005,2019]],[2,"선자령",[2014,2020]],[2,"와룡산",[2006,2024]],[2,"적상산",[2019,2023]],[2,"지리산",[2007,2019]],[2,"진악산",[2017,2021]],[2,"한라산",[2009,2018]],[2,"계룡산",[2022]],[2,"금정산",[2022]],[2,"노자산",[2008]],[2,"농권봉제왕산",[2006]],[2,"달마산",[2009]],[2,"대관령능경봉",[2005]],[2,"대둔산",[2020]],[2,"동악산",[2010]],[2,"마니산",[2009]],[2,"마이산",[2008]],[2,"막장봉",[2011]],[2,"방장산",[2011]],[2,"백덕산사자산",[2017]],[2,"서대산",[2013]],[2,"속리산",[2020]],[2,"오대산",[2013]],[2,"오봉산",[2023]],[2,"옥순.구담봉",[2005]],[2,"운장산",[2007]],[2,"월악산",[2012]],[2,"장령산",[2021]],[2,"지리삼봉산",[2017]],[2,"지심도",[2016]],[2,"추풍용문산",[2015]],[2,"축령산",[2020]],[2,"치악산",[2006]],[2,"칠갑산",[2006]],[2,"토함산",[2011]],[3,"사량도지리산",[2005,2007,2010,2013]],[3,"동석산",[2010,2013,2019]],[3,"갈기산",[2020,2021]],[3,"금오도",[2015,2023]],[3,"금오산",[2016,2018]],[3,"달마산",[2006,2015]],[3,"덕룡산",[2008,2009]],[3,"비금도",[2016,2024]],[3,"상황봉",[2011,2017]],[3,"설흘산",[2006,2011]],[3,"연화도",[2011,2014]],[3,"쫓비산",[2008,2018]],[3,"개도",[2022]],[3,"거금도",[2014]],[3,"거문도불탄봉",[2007]],[3,"계관산",[2006]],[3,"계룡산",[2012]],[3,"계족산",[2018]],[3,"광양매화성진",[2017]],[3,"구수산",[2008]],[3,"금산",[2014]],[3,"금정산",[2008]],[3,"남해금산",[2023]],[3,"노자가라망산",[2013]],[3,"노자가락산",[2010]],[3,"도명산",[2007]],[3,"동악산",[2005]],[3,"두타산",[2021]],[3,"만덕산",[2012]],[3,"매물도장군봉",[2018]],[3,"미륵산",[2024]],[3,"백운산",[2024]],[3,"백학산",[2014]],[3,"벽방산",[2006]],[3,"병풍산",[2019]],[3,"보길도",[2012]],[3,"복한산",[2015]],[3,"부산금정산",[2017]],[3,"사량도칠현산",[2008]],[3,"서대산",[2020]],[3,"선유도구불길",[2017]],[3,"수우도온박산",[2019]],[3,"신선봉",[2020]],[3,"신선봉마패봉",[2005]],[3,"연화산",[2012]],[3,"오산",[2016]],[3,"와룡산",[2009]],[3,"용궐산",[2022]],[3,"우두산",[2005]],[3,"운악산",[2011]],[3,"월출산",[2007]],[3,"장군봉",[2020]],[3,"조계산",[2019]],[3,"주작산",[2007]],[3,"진해웅산",[2019]],[3,"천반산",[2021]],[3,"청량산",[2009]],[3,"축령산",[2012]],[3,"치악산",[2013]],[3,"칠보산",[2015]],[3,"팔공산",[2014]],[3,"해파랑길(울산)",[2018]],[3,"황석거망산",[2013]],[3,"황악산",[2016]],[3,"흑석산",[2010]],[4,"화왕산",[2005,2011,2017,2023,2024]],[4,"비슬산",[2006,2015,2018]],[4,"영취산",[2005,2008,2010]],[4,"진해웅산",[2011,2015,2023]],[4,"감암산",[2010,2015]],[4,"남산",[2007,2012]],[4,"북한산",[2011,2012]],[4,"오봉산",[2008,2015]],[4,"일림산",[2009,2019]],[4,"정산도",[2016,2018]],[4,"조계산",[2005,2017]],[4,"초암산",[2016,2023]],[4,"가은산",[2007]],[4,"계룡산",[2020]],[4,"고려산",[2012]],[4,"관악산",[2014]],[4,"금강산",[2007]],[4,"금성산",[2019]],[4,"금정산",[2014]],[4,"내변산",[2008]],[4,"노자가라망산",[2017]],[4,"달마산",[2018]],[4,"대금산",[2006]],[4,"대둔산남릉",[2020]],[4,"덕룡산",[2013]],[4,"덕룡주작산",[2016]],[4,"돌산",[2017]],[4,"동석산",[2007]],[4,"마산무학산",[2016]],[4,"마이산",[2019]],[4,"망덕봉",[2006]],[4,"망월봉",[2008]],[4,"모악산",[2014]],[4,"무학산",[2013]],[4,"미인봉",[2022]],[4,"백아산",[2011]],[4,"백화산",[2020]],[4,"보해산",[2014]],[4,"불곡산",[2016]],[4,"산막이길",[2013]],[4,"세평길",[2017]],[4,"신선봉",[2009]],[4,"용봉산",[2020]],[4,"우두산",[2010]],[4,"작성산동산",[2013]],[4,"전관산",[2005]],[4,"전주산",[2024]],[4,"주작산덕룡산",[2019]],[4,"천주산",[2012]],[4,"청산도",[2010]],[4,"청산도보적산",[2024]],[4,"칠보산",[2005]],[4,"팔각산",[2006]],[4,"팔공산",[2006]],[4,"황장산",[2018]],[5,"지리산",[2006,2007,2008,2010,2011,2013,2014,2015,2016,2018,2019,2022,2023,2024]],[5,"설악산",[2011,2012,2014,2015]],[5,"소백산",[2005,2009,2017,2020]],[5,"한라산",[2016,2017,2019,2023]],[5,"황매산",[2005,2009,2013,2018]],[5,"체육대회",[2005,2006,2007]],[5,"일림산",[2007,2013,2024]],[5,"감암산",[2007,2021]],[5,"악휘봉",[2008,2014]],[5,"우두산",[2015,2022]],[5,"주흘산",[2016,2020]],[5,"가리산",[2011]],[5,"가온산",[2021]],[5,"계룡산체육대회",[2012]],[5,"구병산",[2019]],[5,"내변산",[2014]],[5,"대전둘레길4",[2021]],[5,"도락산",[2013]],[5,"도봉산",[2008]],[5,"두륜산",[2008]],[5,"마분봉악휘봉",[2005]],[5,"무등산",[2014]],[5,"문덕봉",[2010]],[5,"미인봉",[2023]],[5,"바래봉",[2018]],[5,"변산쇠뿔바위",[2020]],[5,"비슬산",[2010]],[5,"삼봉산",[2019]],[5,"삼신봉",[2018]],[5,"성제봉",[2012]],[5,"영덕블루로드",[2017]],[5,"옥룡설산",[2015]],[5,"운달산",[2008]],[5,"월출산",[2016]],[5,"자굴산",[2012]],[5,"적상산",[2006]],[5,"제비봉",[2006]],[5,"주자도",[2022]],[5,"축령산",[2017]],[5,"태산노산",[2011]],[5,"황정산",[2010]],[5,"흑석산",[2015]],[6,"설악산",[2005,2006,2010,2013,2018,2020,2024]],[6,"지리산",[2008,2010,2016]],[6,"덕유산",[2015,2016]],[6,"도명산",[2013,2023]],[6,"두위봉",[2010,2015]],[6,"백학산",[2009,2018]],[6,"삼악산",[2006,2019]],[6,"소백산",[2011,2015]],[6,"오대산",[2012,2022]],[6,"울릉도성인봉",[2013,2020]],[6,"칠보산",[2020,2021]],[6,"황석산",[2007,2020]],[6,"가리산",[2013]],[6,"가야산",[2023]],[6,"가은산",[2011]],[6,"거망산",[2007]],[6,"공작산",[2010]],[6,"관악산",[2019]],[6,"금오산",[2021]],[6,"금원산",[2007]],[6,"대야산",[2005]],[6,"도락산",[2005]],[6,"도봉산",[2017]],[6,"동산",[2008]],[6,"막장봉",[2021]],[6,"백암산",[2011]],[6,"백운산",[2005]],[6,"복바위산",[2021]],[6,"부봉월항삼봉",[2006]],[6,"블루로드",[2011]],[6,"사랑산",[2008]],[6,"삼정두타청옥",[2017]],[6,"선달산",[2015]],[6,"선운산",[2014]],[6,"소요산",[2009]],[6,"솔향기길",[2016]],[6,"수리봉석화봉",[2006]],[6,"식장산",[2018]],[6,"신선봉부봉",[2012]],[6,"연인산",[2012]],[6,"영남알프스",[2016]],[6,"와룡산",[2018]],[6,"용봉산",[2014]],[6,"운문산",[2013]],[6,"운암산",[2019]],[6,"울진소나무숲",[2017]],[6,"월악산",[2007]],[6,"유명산",[2018]],[6,"주월산",[2022]],[6,"중대봉",[2007]],[6,"청화산",[2012]],[6,"치악산",[2019]],[6,"칠보산악휘봉",[2017]],[6,"태백산",[2014]],[6,"태산",[2008]],[6,"한라산",[2012]],[6,"홍도흑산도",[2014]],[6,"황정산",[2019]],[7,"지리산",[2005,2008,2011,2017,2017,2022]],[7,"덕유산",[2011,2014,2016,2017,2019]],[7,"금수산",[2012,2015,2018,2022]],[7,"구만산",[2011,2018,2023]],[7,"월악산",[2010,2016,2020]],[7,"내연산",[2006,2017]],[7,"백운산",[2008,2014]],[7,"석룡산",[2006,2007]],[7,"성치산",[2013,2021]],[7,"주왕산",[2013,2019]],[7,"가령산도명산",[2021]],[7,"가리왕산",[2010]],[7,"가지산",[2020]],[7,"감악산",[2013]],[7,"거문도백도",[2015]],[7,"구봉대산",[2015]],[7,"대봉산",[2019]],[7,"대성산",[2009]],[7,"대야산",[2012]],[7,"덕산계곡",[2018]],[7,"덕항산",[2012]],[7,"도장산",[2010]],[7,"동산",[2005]],[7,"두타산",[2023]],[7,"두타청옥산",[2010]],[7,"둔철산",[2006]],[7,"막장봉",[2005]],[7,"민주지산",[2011]],[7,"밀양백운가지",[2015]],[7,"방태산",[2005]],[7,"백암산",[2016]],[7,"백화산",[2014]],[7,"복바위산",[2007]],[7,"비룡산",[2016]],[7,"새재길",[2023]],[7,"설악산",[2008]],[7,"성재산",[2018]],[7,"식장산",[2020]],[7,"아침가리골",[2007]],[7,"영취산",[2007]],[7,"용석봉",[2010]],[7,"용소골",[2008]],[7,"운악산",[2006]],[7,"월류봉",[2012]],[7,"유명산",[2009]],[7,"잣봉",[2016]],[7,"점봉산곰배령",[2013]],[7,"조령산",[2014]],[7,"중대봉",[2006]],[7,"중원산",[2011]],[7,"청계산",[2019]],[7,"현성산금원산",[2021]],[7,"황석산",[2005]],[8,"지리산",[2012,2014,2015,2016,2017,2017,2023]],[8,"내연산",[2010,2013,2020]],[8,"덕유산",[2008,2010,2022]],[8,"속리산",[2006,2006,2013]],[8,"기백산금원산",[2006,2011]],[8,"노인봉",[2007,2009]],[8,"덕항산",[2005,2019]],[8,"동악산",[2016,2020]],[8,"방태산",[2012,2017]],[8,"월악산",[2007,2007]],[8,"갈론계곡",[2016]],[8,"갈모봉",[2008]],[8,"감악산",[2010]],[8,"계룡관암산",[2020]],[8,"구봉대산",[2005]],[8,"금강송길",[2012]],[8,"금원기백산",[2015]],[8,"낙영도명산",[2017]],[8,"남덕유(옥-토)",[2014]],[8,"노인봉소금강",[2005]],[8,"대산",[2009]],[8,"대야산",[2016]],[8,"둔덕산",[2018]],[8,"문복산",[2019]],[8,"백두산",[2007]],[8,"백운산",[2008]],[8,"백화산",[2019]],[8,"복바위산",[2013]],[8,"사랑산",[2019]],[8,"선각산",[2015]],[8,"설악산",[2014]],[8,"아미산",[2011]],[8,"양산천성산",[2018]],[8,"영제봉",[2014]],[8,"영취산",[2014]],[8,"완택산",[2008]],[8,"왕산",[2018]],[8,"용봉산",[2006]],[8,"용추산",[2011]],[8,"웅석봉",[2015]],[8,"장안산",[2013]],[8,"조령산",[2018]],[8,"주왕산",[2011]],[8,"칠보산",[2010]],[8,"태백금대봉",[2015]],[8,"태화산",[2013]],[8,"현성산",[2005]],[8,"화악산",[2012]],[8,"황석산",[2023]],[9,"지리산",[2005,2011,2016,2017,2020]],[9,"선운산",[2008,2016,2017,2023]],[9,"속리산",[2006,2006,2008,2010]],[9,"계룡산",[2004,2011]],[9,"불갑산",[2009,2014]],[9,"설악산",[2006,2012]],[9,"운악산",[2015,2023]],[9,"치악산",[2018,2022]],[9,"황정산",[2007,2014]],[9,"가지산",[2018]],[9,"계족산",[2020]],[9,"고한운반고도",[2017]],[9,"구담봉옥순봉",[2017]],[9,"구만산",[2016]],[9,"구병산",[2006]],[9,"구수산",[2018]],[9,"내변산",[2009]],[9,"도봉산",[2011]],[9,"두타산",[2014]],[9,"마이산",[2012]],[9,"문수봉",[2007]],[9,"백암산",[2013]],[9,"병풍산",[2012]],[9,"복계산",[2019]],[9,"봉명산",[2010]],[9,"북한산",[2007]],[9,"비룡산",[2010]],[9,"삼봉산",[2010]],[9,"신시대각산",[2008]],[9,"용문산",[2018]],[9,"웅석봉",[2019]],[9,"위봉산",[2015]],[9,"육백산",[2015]],[9,"조령산",[2005]],[9,"청화산",[2017]],[9,"팔공산",[2009]],[9,"팔봉산",[2011]],[9,"팔영산",[2005]],[9,"하설산",[2007]],[9,"황산",[2006]],[10,"설악산",[2007,2009,2010,2011,2013,2015,2016,2020,2022]],[10,"신불산",[2011,2012,2013,2015,2018,2020,2023]],[10,"지리산",[2004,2007,2008,2011,2012,2014]],[10,"속리산",[2004,2005,2009,2021]],[10,"계룡산",[2007,2018,2019]],[10,"북한산",[2010,2011,2019]],[10,"오대산",[2008,2015,2017]],[10,"가야산",[2010,2013]],[10,"민둥산",[2011,2017]],[10,"오서산",[2005,2009]],[10,"주왕산",[2008,2016]],[10,"청량산",[2014,2020]],[10,"흘림골",[2005,2008]],[10,"간월산신불산",[2006]],[10,"강천산",[2018]],[10,"구룡산",[2005]],[10,"내장산",[2004]],[10,"도락산",[2022]],[10,"마산봉",[2014]],[10,"매화산",[2004]],[10,"명지산",[2015]],[10,"백암산",[2006]],[10,"북설악",[2016]],[10,"북한산12성문",[2016]],[10,"북한산백운대",[2023]],[10,"불암수락산",[2017]],[10,"산막이길",[2012]],[10,"소요산",[2020]],[10,"양산천성산",[2014]],[10,"영남알프스",[2016]],[10,"예봉산운길산",[2013]],[10,"월악산",[2004]],[10,"월출산",[2010]],[10,"재악산",[2012]],[10,"조계산",[2015]],[10,"조령산",[2019]],[10,"주흘산",[2010]],[10,"지장산",[2006]],[10,"천관산",[2009]],[10,"천마산",[2019]],[10,"청계산",[2021]],[10,"청원구룡산(병천)",[2007]],[10,"팔영산",[2022]],[11,"월출산",[2004,2008,2012,2014,2018,2020,2023]],[11,"강천산",[2005,2008,2011,2022]],[11,"두륜산",[2005,2010,2014,2019]],[11,"지리산",[2005,2013,2015,2016]],[11,"내장산",[2011,2016,2017]],[11,"천관산",[2007,2011,2022]],[11,"팔공산",[2013,2018,2019]],[11,"가야산",[2005,2021]],[11,"백암산",[2009,2020]],[11,"백운산",[2010,2014]],[11,"소매물도",[2009,2012]],[11,"조계산",[2007,2011]],[11,"추월산",[2006,2013]],[11,"가거도",[2010]],[11,"가야,남산",[2018]],[11,"가지산",[2008]],[11,"감악산",[2018]],[11,"관악산",[2004]],[11,"군자산",[2020]],[11,"금오도",[2019]],[11,"금오산",[2013]],[11,"금정산",[2010]],[11,"남산",[2023]],[11,"남산제일봉",[2015]],[11,"남해망운산",[2015]],[11,"내변산",[2004]],[11,"도락산",[2007]],[11,"마니산",[2016]],[11,"막장봉",[2014]],[11,"무등산",[2019]],[11,"북한산비봉의상",[2012]],[11,"불암산수락산",[2009]],[11,"상왕봉",[2008]],[11,"상황봉",[2013]],[11,"서울도성종주",[2017]],[11,"선주봉",[2012]],[11,"속리산",[2015]],[11,"수도산모티길",[2017]],[11,"신불산",[2009]],[11,"양산천성산",[2007]],[11,"욕지도",[2020]],[11,"욕지도섬산행",[2017]],[11,"욕지도천황산",[2006]],[11,"우두산",[2019]],[11,"의룡익건산",[2021]],[11,"재악산",[2006]],[11,"좌구산",[2021]],[11,"주흘산",[2021]],[11,"청량산",[2006]],[11,"향일암",[2008]],[11,"화왕산",[2014]],[11,"황석,거망산",[2016]],[11,"흘림골",[2004]],[12,"지리산",[2007,2008,2012,2015,2016,2017]],[12,"남덕유산",[2007,2012,2013,2018,2019]],[12,"덕유산",[2006,2008,2009,2010,2011]],[12,"계룡산",[2008,2016,2019,2020]],[12,"대둔산",[2004,2009,2011,2013]],[12,"민주지산",[2009,2012,2016]],[12,"팔영산",[2010,2014,2017]],[12,"계족산",[2018,2020]],[12,"남해금산",[2007,2019]],[12,"미륵산",[2010,2018]],[12,"속리산",[2007,2017]],[12,"칠갑산",[2010,2012]],[12,"갑하산우산봉",[2012]],[12,"관악산",[2009]],[12,"광덕산",[2005]],[12,"괘관산",[2013]],[12,"구봉산",[2004]],[12,"군자산",[2005]],[12,"금산",[2011]],[12,"금오산",[2005]],[12,"남산",[2018]],[12,"노자가라산",[2023]],[12,"농경봉",[2014]],[12,"대각산",[2015]],[12,"방장산",[2017]],[12,"백화산",[2005]],[12,"변산비룡산",[2006]],[12,"변산쇠뿔바위",[2016]],[12,"선유도",[2022]],[12,"식장산",[2017]],[12,"신시도대각산",[2015]],[12,"오봉산",[2015]],[12,"와룡산",[2014]],[12,"욕지도연화봉",[2007]],[12,"용봉/수원산",[2004]],[12,"용봉산",[2023]],[12,"우두산",[2004]],[12,"웅석봉",[2006]],[12,"장군봉",[2011]],[12,"장군봉완주",[2005]],[12,"장안산",[2023]],[12,"적상산",[2014]],[12,"태백산",[2008]],[12,"태화산",[2011]],[12,"함백산",[2013]],[12,"해명산",[2006]],[12,"호구산",[2006]]];
+
+    const STORAGE_KEY = 'ato_hiking_records_v1';
+
+    // 2025·2026 산행 기록 업데이트: [월, 산행지, 연도, 메모(날짜·지역·회차)]
+    const UPDATES_2025_2026 = [[1,"운장산",2025,"2025.01.04 전북"],[1,"지리산",2025,"2025.01.18 천왕봉"],[2,"함백산",2025,"2025.02.01 정선"],[2,"무등산",2025,"2025.02.15 광주"],[3,"동석산",2025,"2025.03.01 진도"],[3,"사량도",2025,"2025.03.15 통영"],[4,"보해산",2025,"2025.04.05 거창"],[4,"비슬산",2025,"2025.04.19 대구"],[4,"달마산",2025,"2025.04.26 해남"],[5,"황매산",2025,"2025.05.03 거창"],[5,"수락산",2025,"2025.05.17 서울"],[5,"지리산",2025,"2025.05.31 성중 종주"],[6,"황정산",2025,"2025.06.07 단양"],[6,"백운산",2025,"2025.06.21 정선"],[7,"노인봉",2025,"2025.07.05 강릉"],[7,"칠보산",2025,"2025.07.19 괴산"],[8,"대둔산",2025,"2025.08.02"],[8,"기백산",2025,"2025.08.16 거창"],[8,"금원산",2025,"2025.08.16 거창"],[8,"덕항산",2025,"2025.08.30 삼척 환선굴"],[9,"월악산",2025,"2025.09.06"],[9,"병바위",2025,"2025.09.20 산청"],[10,"용궐산",2025,"2025.10.04 순창"],[10,"체계산",2025,"2025.10.04 순창"],[10,"설악산",2025,"2025.10.18"],[11,"지리산",2025,"2025.11.01"],[11,"한라산",2025,"2025.11.15"],[11,"팔영산",2025,"2025.11.29 고흥"],[12,"팔공산",2025,"2025.12.06"],[12,"구봉산",2025,"2025.12.20 진안"],[1,"태백산",2026,"2026.01.03 태백 890회"],[1,"지리산",2026,"2026.01.17 산청 891회"],[1,"오대산",2026,"2026.01.31 평창 892회"],[2,"치악산",2026,"2026.02.07 원주 893회"],[2,"민주지산",2026,"2026.02.21 영동 894회"],[3,"금정산",2026,"2026.03.07 부산 895회"],[3,"설흘산",2026,"2026.03.21 남해 896회"],[3,"수우도 은박산",2026,"2026.03.28 897회"],[4,"영취산",2026,"2026.04.04 여수 898회"],[4,"보해산",2026,"2026.04.18 거창 899회"],[5,"내변산",2026,"2026.05.02 변산 900회"],[5,"설악산",2026,"2026.05.16 양양 901회"],[5,"금당도",2026,"2026.05.30 완도 902회"],[6,"두타산",2026,"2026.06.06 삼척 903회"],[6,"가리산",2026,"2026.06.20 홍천 904회"],[7,"명지산",2026,"2026.07.04 가평 905회"],[7,"용문산",2026,"2026.07.18 양평 906회"],[8,"백화산",2026,"2026.08.01 영동 907회"],[8,"가리왕산",2026,"2026.08.15 정선 908회"],[8,"장안산",2026,"2026.08.29 장수 909회"],[9,"방장산",2026,"2026.09.05 장성 910회"],[9,"구봉대산",2026,"2026.09.19 영월 911회"],[10,"재약산",2026,"2026.10.03 밀양 912회"],[10,"설악산",2026,"2026.10.17 양양 913회"],[10,"지리산",2026,"2026.10.31 914회 피아골"],[11,"천관산",2026,"2026.11.07 장흥 915회"],[11,"고군산말도",2026,"2026.11.21 군산 916회"],[12,"오봉산",2026,"2026.12.05 보성 917회 예정"],[12,"속리산",2026,"2026.12.19 보은 918회 예정"]];
+    const SEED_FLAG = 'ato_seed_2025_2026_v1';
+
+    // 같은 월+산행지가 있으면 연도 추가, 없으면 새로 등록. 메모의 날짜로 중복 방지(여러 번 실행해도 안전)
+    function applyUpdates(list) {
+      let added = 0;
+      UPDATES_2025_2026.forEach(([month, mountain, year, note]) => {
+        const token = note.split(' ')[0];
+        let rec = list.find(r => r.month === month && r.mountain === mountain);
+        if (rec && (rec.note || '').includes(token)) return;
+        if (rec) {
+          rec.years = [...rec.years, year].sort((a, b) => a - b);
+          rec.note = rec.note ? `${rec.note} / ${note}` : note;
+        } else {
+          list.unshift({ id: 'rec_u' + month + '_' + Math.random().toString(36).slice(2, 8), month, mountain, years: [year], note });
+        }
+        added++;
+      });
+      return added;
+    }
+
+
+    // Application State
+    let records = [];
+    let selectedMonth = 'all'; // 'all' or 1..12
+    let searchQuery = '';
+    let currentView = 'list'; // 'list' or 'summary'
+
+    // =========================================================================
+    // 2. INITIALIZATION & STORAGE PERSISTENCE
+    // =========================================================================
+    function initApp() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            records = parsed;
+          } else {
+            records = hydrateInitialData();
+          }
+        } catch (e) {
+          records = hydrateInitialData();
+        }
+      } else {
+        records = hydrateInitialData();
+        saveToStorage();
+      }
+
+      // 이미 저장된 기록이 있는 기기에는 2025·2026 업데이트를 한 번만 합쳐 줌
+      try {
+        if (localStorage.getItem(SEED_FLAG) !== '1') {
+          if (applyUpdates(records) > 0) saveToStorage();
+          localStorage.setItem(SEED_FLAG, '1');
+        }
+      } catch (e) {}
+
+      // Default month selector in Add Form to current month
+      const currentMonth = new Date().getMonth() + 1;
+      document.getElementById('inputMonth').value = String(currentMonth);
+      document.getElementById('inputYears').value = String(new Date().getFullYear());
+
+      refreshAll();
+    }
+
+    function hydrateInitialData() {
+      const base = INITIAL_DATA.map((item, idx) => ({
+        id: 'rec_' + (idx + 1) + '_' + Math.random().toString(36).slice(2, 6),
+        month: Number(item[0]),
+        mountain: String(item[1]).trim(),
+        years: [...item[2]].map(Number).sort((a, b) => a - b),
+        note: item[3] ? String(item[3]) : ''
+      }));
+      applyUpdates(base);
+      return base;
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        showToast('브라우저 저장 공간이 부족합니다. HTML 백업 저장을 이용해주세요.', 'error');
+      }
+    }
+
+    function refreshAll() {
+      updateKPIs();
+      updateAutocomplete();
+      renderMonthTabs();
+      renderCurrentView();
+    }
+
+    // =========================================================================
+    // 3. KPI CALCULATIONS & AUTOCOMPLETE
+    // =========================================================================
+    function updateKPIs() {
+      return; // KPI 카드 제거됨
+      const totalHikes = records.reduce((sum, r) => sum + r.years.length, 0);
+      const uniqueMountainsSet = new Set(records.map(r => r.mountain));
+
+      // All-time years range
+      let minYear = Infinity;
+      let maxYear = -Infinity;
+      const mountainTotals = {};
+      const monthTotals = Array(13).fill(0);
+
+      records.forEach(r => {
+        const cnt = r.years.length;
+        mountainTotals[r.mountain] = (mountainTotals[r.mountain] || 0) + cnt;
+        if (r.month >= 1 && r.month <= 12) {
+          monthTotals[r.month] += cnt;
+        }
+        r.years.forEach(y => {
+          if (y < minYear) minYear = y;
+          if (y > maxYear) maxYear = y;
+        });
+      });
+
+      // Top mountain overall
+      let topMtn = '-';
+      let topMtnCount = 0;
+      Object.entries(mountainTotals).forEach(([mtn, cnt]) => {
+        if (cnt > topMtnCount) {
+          topMtn = mtn;
+          topMtnCount = cnt;
+        }
+      });
+
+      // Top month overall
+      let topMonth = 1;
+      let topMonthCount = 0;
+      for (let m = 1; m <= 12; m++) {
+        if (monthTotals[m] > topMonthCount) {
+          topMonth = m;
+          topMonthCount = monthTotals[m];
+        }
+      }
+
+      document.getElementById('kpiTotalHikes').textContent = `${totalHikes.toLocaleString()}회`;
+      document.getElementById('kpiYearSpan').textContent = minYear <= maxYear ? `${minYear}년 ~ ${maxYear}년 기록` : '기록 없음';
+      document.getElementById('kpiUniqueMountains').textContent = `${uniqueMountainsSet.size.toLocaleString()}곳`;
+      document.getElementById('kpiTotalRows').textContent = `월별 항목 ${records.length.toLocaleString()}건`;
+      document.getElementById('kpiTopMountain').textContent = topMtn;
+      document.getElementById('kpiTopMountainCount').textContent = `총 ${topMtnCount}회 방문`;
+      document.getElementById('kpiTopMonth').textContent = `${topMonth}월`;
+      document.getElementById('kpiTopMonthCount').textContent = `총 ${topMonthCount}회 산행`;
+    }
+
+    function updateAutocomplete() {
+      const datalist = document.getElementById('mountainSuggestions');
+      const uniqueMountains = Array.from(new Set(records.map(r => r.mountain))).sort((a, b) => a.localeCompare(b, 'ko'));
+      datalist.innerHTML = uniqueMountains.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+    }
+
+    // =========================================================================
+    // 4. ADD, EDIT, DELETE & QUICK YEAR LOGIC
+    // =========================================================================
+    function parseYearsInput(rawStr) {
+      return rawStr
+        .split(/[\s,./]+/)
+        .map(s => parseInt(s.trim(), 10))
+        .filter(n => !isNaN(n) && n >= 1950 && n <= 2100);
+    }
+
+    function handleAddRecord(event) {
+      event.preventDefault();
+      const month = parseInt(document.getElementById('inputMonth').value, 10);
+      const mountain = document.getElementById('inputMountain').value.trim();
+      const yearsRaw = document.getElementById('inputYears').value.trim();
+      const note = document.getElementById('inputNote').value.trim();
+
+      if (!mountain) {
+        showToast('산행지명을 입력해주세요.', 'error');
+        return;
+      }
+
+      const parsedYears = parseYearsInput(yearsRaw);
+      if (parsedYears.length === 0) {
+        showToast('유효한 방문 연도(예: 2026)를 입력해주세요.', 'error');
+        return;
+      }
+
+      // Check if (month, mountain) already exists -> Smart Merge
+      const existing = records.find(r => r.month === month && r.mountain === mountain);
+      if (existing) {
+        existing.years = [...existing.years, ...parsedYears].sort((a, b) => a - b);
+        if (note) {
+          existing.note = existing.note ? `${existing.note} / ${note}` : note;
+        }
+        saveToStorage();
+        selectedMonth = month;
+        refreshAll();
+        showToast(`✅ [${month}월 · ${mountain}] 기존 기록에 ${parsedYears.join(', ')}년 산행이 합산되었습니다! (총 ${existing.years.length}회)`);
+      } else {
+        const newRec = {
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          month,
+          mountain,
+          years: parsedYears.sort((a, b) => a - b),
+          note
+        };
+        records.unshift(newRec);
+        saveToStorage();
+        selectedMonth = month;
+        refreshAll();
+        showToast(`⛰️ [${month}월 · ${mountain}] 신규 산행지가 등록되었습니다!`);
+      }
+
+      // Clear mountain & note input for next quick entry
+      document.getElementById('inputMountain').value = '';
+      document.getElementById('inputNote').value = '';
+      document.getElementById('inputMountain').focus();
+    }
+
+    // Quick Add Year Modal
+    function openQuickYearModal(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('quickYearRecordId').value = rec.id;
+      document.getElementById('quickYearTargetLabel').textContent = `${rec.month}월 · ${rec.mountain} (현재 ${rec.years.length}회)`;
+      document.getElementById('quickYearInput').value = String(new Date().getFullYear());
+      document.getElementById('quickYearModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('quickYearInput').focus(), 50);
+    }
+
+    function closeQuickYearModal() {
+      document.getElementById('quickYearModal').classList.add('hidden');
+    }
+
+    function submitQuickYear(event) {
+      event.preventDefault();
+      const id = document.getElementById('quickYearRecordId').value;
+      const raw = document.getElementById('quickYearInput').value;
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      const addedYears = parseYearsInput(raw);
+      if (addedYears.length === 0) {
+        showToast('올바른 연도를 입력해주세요.', 'error');
+        return;
+      }
+
+      rec.years = [...rec.years, ...addedYears].sort((a, b) => a - b);
+      saveToStorage();
+      closeQuickYearModal();
+      refreshAll();
+      showToast(`✅ [${rec.month}월 · ${rec.mountain}]에 ${addedYears.join(', ')}년이 추가되었습니다.`);
+    }
+
+    // Edit Modal
+    function openEditModal(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('editRecordId').value = rec.id;
+      document.getElementById('editMonth').value = String(rec.month);
+      document.getElementById('editMountain').value = rec.mountain;
+      document.getElementById('editYears').value = rec.years.join(', ');
+      document.getElementById('editNote').value = rec.note || '';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function submitEditRecord(event) {
+      event.preventDefault();
+      const id = document.getElementById('editRecordId').value;
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      const newMonth = parseInt(document.getElementById('editMonth').value, 10);
+      const newMountain = document.getElementById('editMountain').value.trim();
+      const newYears = parseYearsInput(document.getElementById('editYears').value);
+      const newNote = document.getElementById('editNote').value.trim();
+
+      if (!newMountain || newYears.length === 0) {
+        showToast('산행지명과 최소 1개 이상의 유효한 연도를 입력해주세요.', 'error');
+        return;
+      }
+
+      // Check if another record already has the same (newMonth, newMountain)
+      const duplicate = records.find(r => r.id !== id && r.month === newMonth && r.mountain === newMountain);
+      if (duplicate) {
+        duplicate.years = [...duplicate.years, ...newYears].sort((a, b) => a - b);
+        if (newNote) {
+          duplicate.note = duplicate.note ? `${duplicate.note} / ${newNote}` : newNote;
+        }
+        records = records.filter(r => r.id !== id);
+        showToast(`✅ 동일한 [${newMonth}월 · ${newMountain}] 항목과 병합되었습니다.`);
+      } else {
+        rec.month = newMonth;
+        rec.mountain = newMountain;
+        rec.years = newYears.sort((a, b) => a - b);
+        rec.note = newNote;
+        showToast(`✅ [${newMonth}월 · ${newMountain}] 기록이 수정되었습니다.`);
+      }
+
+      saveToStorage();
+      closeEditModal();
+      refreshAll();
+    }
+
+    // Delete & Reset Confirm Modal
+    function confirmDeleteRecord(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('confirmModalTitle').textContent = '산행 기록 삭제';
+      document.getElementById('confirmModalMessage').innerHTML =
+        `<strong>[${rec.month}월 · ${escapeHtml(rec.mountain)}]</strong> 기록(총 ${rec.years.length}회)을 정말 삭제하시겠습니까?`;
+      const btn = document.getElementById('confirmModalActionBtn');
+      btn.textContent = '삭제하기';
+      btn.onclick = () => {
+        records = records.filter(r => r.id !== id);
+        saveToStorage();
+        closeConfirmModal();
+        refreshAll();
+        showToast(`🗑️ [${rec.month}월 · ${rec.mountain}] 기록이 삭제되었습니다.`);
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function openResetModal() {
+      document.getElementById('confirmModalTitle').textContent = '원본 데이터로 초기화';
+      document.getElementById('confirmModalMessage').textContent =
+        '직접 추가하거나 수정한 내역이 모두 지워지고, 최초 엑셀 파일(581건) 상태로 되돌아갑니다. 계속하시겠습니까?';
+      const btn = document.getElementById('confirmModalActionBtn');
+      btn.textContent = '초기화 실행';
+      btn.onclick = () => {
+        records = hydrateInitialData();
+        saveToStorage();
+        closeConfirmModal();
+        refreshAll();
+        showToast('🔄 원본 엑셀 데이터로 초기화되었습니다.');
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. FILTERING, TABS & RENDERING
+    // =========================================================================
+    function setViewMode(mode) {
+      currentView = mode;
+      const listBtn = document.getElementById('viewModeListBtn');
+      const sumBtn = document.getElementById('viewModeSummaryBtn');
+      const listControls = document.getElementById('listControls');
+      const monthTabs = document.getElementById('monthTabsWrapper');
+      const listContainer = document.getElementById('listViewContainer');
+      const sumContainer = document.getElementById('summaryViewContainer');
+
+      if (mode === 'list') {
+        listBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-emerald-800 shadow-sm';
+        sumBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        listControls.classList.remove('hidden');
+        monthTabs.classList.remove('hidden');
+        listContainer.classList.remove('hidden');
+        sumContainer.classList.add('hidden');
+      } else {
+        sumBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-emerald-800 shadow-sm';
+        listBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        listControls.classList.add('hidden');
+        monthTabs.classList.add('hidden');
+        listContainer.classList.add('hidden');
+        sumContainer.classList.remove('hidden');
+      }
+      renderCurrentView();
+    }
+
+    function renderMonthTabs() {
+      const container = document.getElementById('monthTabsWrapper');
+      const monthHikeCounts = Array(13).fill(0);
+      let totalAll = 0;
+
+      records.forEach(r => {
+        const cnt = r.years.length;
+        totalAll += cnt;
+        if (r.month >= 1 && r.month <= 12) {
+          monthHikeCounts[r.month] += cnt;
+        }
+      });
+
+      let html = `
+        <button onclick="selectMonth('all')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${selectedMonth === 'all' ? 'tab-active' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          <span>전체</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] ${selectedMonth === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'}">${totalAll}</span>
+        </button>
+      `;
+
+      for (let m = 1; m <= 12; m++) {
+        const isActive = selectedMonth === m;
+        html += `
+          <button onclick="selectMonth(${m})" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${isActive ? 'tab-active' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            <span>${m}월</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-600'}">${monthHikeCounts[m]}</span>
+          </button>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function selectMonth(m) {
+      selectedMonth = m;
+      if (currentView !== 'list') {
+        setViewMode('list');
+      } else {
+        renderMonthTabs();
+        renderListView();
+      }
+    }
+
+    function handleSearch() {
+      searchQuery = document.getElementById('searchInput').value.trim();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderListView();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      searchQuery = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderListView();
+    }
+
+    function renderCurrentView() {
+      if (currentView === 'list') {
+        renderListView();
+      } else {
+        renderSummaryView();
+      }
+    }
+
+    function mapUrl(name) {
+      return 'https://map.naver.com/p/search/' + encodeURIComponent(name);
+    }
+
+    function renderCards(list) {
+      const box = document.getElementById('hikingCards');
+      box.innerHTML = list.map(rec => {
+        const c = rec.years.length;
+        const chips = rec.years.map(y => `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium ${y >= 2024 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'bg-slate-100 text-slate-600'}">${y}</span>`).join(' ');
+        return `<div class="mc">
+          <div class="mc-top"><span class="mc-m">${rec.month}월</span><span class="mc-n">${escapeHtml(rec.mountain)}</span><span class="mc-c ${c >= 5 ? 'a' : c >= 3 ? 'b' : ''}">${c}회</span></div>
+          <div class="mc-y">${chips}</div>
+          ${rec.note ? `<div class="mc-note">${escapeHtml(rec.note)}</div>` : ''}
+          <div class="mc-act">
+            <button class="b-add" onclick="openQuickYearModal('${rec.id}')">+연도</button>
+            <button class="b-edit" onclick="openEditModal('${rec.id}')">수정</button>
+            <button class="b-del" onclick="confirmDeleteRecord('${rec.id}')">삭제</button>
+            <a class="b-map" href="${mapUrl(rec.mountain)}" target="_blank" rel="noopener">지도 ↗</a>
+          </div></div>`;
+      }).join('');
+    }
+
+    function renderListView() {
+      const sortBy = document.getElementById('sortSelect').value;
+      const q = searchQuery.toLowerCase();
+
+      let filtered = records.filter(r => {
+        if (selectedMonth !== 'all' && r.month !== selectedMonth) return false;
+        if (!q) return true;
+        const matchName = r.mountain.toLowerCase().includes(q);
+        const matchYear = r.years.some(y => String(y).includes(q));
+        const matchNote = (r.note || '').toLowerCase().includes(q);
+        return matchName || matchYear || matchNote;
+      });
+
+      // Sorting
+      filtered.sort((a, b) => {
+        if (sortBy === 'countDesc') {
+          if (b.years.length !== a.years.length) return b.years.length - a.years.length;
+          if (a.month !== b.month) return a.month - b.month;
+          return a.mountain.localeCompare(b.mountain, 'ko');
+        } else if (sortBy === 'monthAsc') {
+          if (a.month !== b.month) return a.month - b.month;
+          if (b.years.length !== a.years.length) return b.years.length - a.years.length;
+          return a.mountain.localeCompare(b.mountain, 'ko');
+        } else if (sortBy === 'nameAsc') {
+          const cmp = a.mountain.localeCompare(b.mountain, 'ko');
+          return cmp !== 0 ? cmp : a.month - b.month;
+        } else if (sortBy === 'recentYear') {
+          const maxA = Math.max(...a.years);
+          const maxB = Math.max(...b.years);
+          if (maxB !== maxA) return maxB - maxA;
+          return b.years.length - a.years.length;
+        }
+        return 0;
+      });
+
+      const totalFilteredHikes = filtered.reduce((acc, r) => acc + r.years.length, 0);
+      const monthLabel = selectedMonth === 'all' ? '전체 월' : `${selectedMonth}월`;
+      document.getElementById('filterStatusText').innerHTML =
+        `${monthLabel} 산행지 <span class="font-bold text-emerald-700">${filtered.length.toLocaleString()}</span>곳 (누적 산행 <span class="font-bold text-emerald-700">${totalFilteredHikes.toLocaleString()}</span>회)`;
+
+      const tbody = document.getElementById('hikingTableBody');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        document.getElementById('hikingCards').innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      renderCards(filtered);
+
+      tbody.innerHTML = filtered.map(rec => {
+        const count = rec.years.length;
+        const badgeClass = count >= 5
+          ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : count >= 3
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+
+        const yearChips = rec.years.map(y => {
+          const isRecent = y >= 2024;
+          return `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium ${isRecent ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'bg-slate-100 text-slate-600'}">${y}</span>`;
+        }).join(' ');
+
+        return `
+          <tr class="hover:bg-emerald-50/40 transition group">
+            <td class="py-3 px-4 text-center">
+              <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-xs">
+                ${rec.month}월
+              </span>
+            </td>
+            <td class="py-3 px-4 font-bold text-slate-800">
+              ${escapeHtml(rec.mountain)}<a class="maplink" href="${mapUrl(rec.mountain)}" target="_blank" rel="noopener">지도 ↗</a>
+              ${rec.note ? `<div class="md:hidden text-[11px] font-normal text-slate-500 mt-0.5">${escapeHtml(rec.note)}</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeClass}">
+                ${count}회
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex flex-wrap gap-1">${yearChips}</div>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-500 hidden md:table-cell">
+              ${rec.note ? escapeHtml(rec.note) : '<span class="text-slate-300">-</span>'}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openQuickYearModal('${rec.id}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold transition cursor-pointer" title="방문 연도 추가">
+                  +연도
+                </button>
+                <button onclick="openEditModal('${rec.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                  수정
+                </button>
+                <button onclick="confirmDeleteRecord('${rec.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-xs font-semibold transition cursor-pointer">
+                  삭제
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSummaryView() {
+      // 1. Aggregate by month
+      const monthlyData = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const mRecords = records
+          .filter(r => r.month === m)
+          .sort((a, b) => b.years.length - a.years.length || a.mountain.localeCompare(b.mountain, 'ko'));
+        const totalHikes = mRecords.reduce((s, r) => s + r.years.length, 0);
+        return {
+          month: m,
+          totalHikes,
+          uniquePlaces: mRecords.length,
+          items: mRecords
+        };
+      });
+
+      const maxMonthHikes = Math.max(...monthlyData.map(d => d.totalHikes), 1);
+
+      // Render Bar Chart
+      const chartContainer = document.getElementById('monthlyChartContainer');
+      chartContainer.innerHTML = monthlyData.map(d => {
+        const heightPct = Math.max(Math.round((d.totalHikes / maxMonthHikes) * 100), 6);
+        return `
+          <button onclick="selectMonth(${d.month})" class="flex-1 h-full flex flex-col items-center justify-end group cursor-pointer focus:outline-none" title="${d.month}월: 총 ${d.totalHikes}회 (${d.uniquePlaces}곳) - 클릭하여 상세 보기">
+            <span class="text-[11px] font-bold text-slate-600 group-hover:text-emerald-700 mb-1 transition">${d.totalHikes}</span>
+            <div class="w-full max-w-[34px] rounded-t-lg bg-emerald-600/85 group-hover:bg-emerald-500 transition-all duration-300 shadow-xs" style="height: ${heightPct}%"></div>
+            <span class="text-xs font-bold text-slate-700 mt-2 group-hover:text-emerald-800">${d.month}월</span>
+          </button>
+        `;
+      }).join('');
+
+      // 2. Render Top 10 All-Time Mountains
+      const mtnTotals = {};
+      records.forEach(r => {
+        mtnTotals[r.mountain] = (mtnTotals[r.mountain] || 0) + r.years.length;
+      });
+      const top10 = Object.entries(mtnTotals)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+        .slice(0, 10);
+      const maxMtnCount = top10.length > 0 ? top10[0][1] : 1;
+
+      document.getElementById('topMountainsList').innerHTML = top10.map(([mtn, cnt], idx) => {
+        const barPct = Math.round((cnt / maxMtnCount) * 100);
+        return `
+          <div class="flex items-center gap-2.5 text-xs">
+            <span class="w-5 h-5 rounded-md ${idx < 3 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'} font-extrabold flex items-center justify-center shrink-0">
+              ${idx + 1}
+            </span>
+            <a class="w-24 font-bold text-slate-800 truncate shrink-0" href="${mapUrl(mtn)}" target="_blank" rel="noopener" title="지도에서 보기">${escapeHtml(mtn)}</a>
+            <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-600 rounded-full" style="width: ${barPct}%"></div>
+            </div>
+            <span class="w-11 text-right font-extrabold text-emerald-800 shrink-0">${cnt}회</span>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Render Monthly Summary Table
+      const summaryBody = document.getElementById('monthlySummaryTableBody');
+      summaryBody.innerHTML = monthlyData.map(d => {
+        const listStr = d.items.map(item =>
+          item.years.length > 1 ? `${escapeHtml(item.mountain)}(${item.years.length})` : escapeHtml(item.mountain)
+        ).join(', ');
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 text-center font-extrabold text-emerald-900 bg-emerald-50/40">
+              <button onclick="selectMonth(${d.month})" class="hover:underline cursor-pointer">${d.month}월</button>
+            </td>
+            <td class="py-3.5 px-4 text-center font-bold text-slate-800">${d.totalHikes}회</td>
+            <td class="py-3.5 px-4 text-center text-slate-600 font-medium">${d.uniquePlaces}곳</td>
+            <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-700 leading-relaxed">${listStr || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. EXPORT / IMPORT (CSV, STANDALONE HTML, JSON)
+    // =========================================================================
+    function exportCSV() {
+      const sorted = [...records].sort((a, b) => a.month - b.month || b.years.length - a.years.length);
+      const header = ['월', '산행지', '횟수', '방문 연도', '메모'];
+      const rows = sorted.map(r => [
+        `${r.month}월`,
+        `"${r.mountain.replace(/"/g, '""')}"`,
+        r.years.length,
+        `"${r.years.join(', ')}"`,
+        `"${(r.note || '').replace(/"/g, '""')}"`
+      ]);
+
+      // UTF-8 BOM for clean Excel Korean rendering
+      const csvContent = '\uFEFF' + [header.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(blob, `_월별_산행지_${dateStr}.csv`);
+      showToast('📊 엑셀용 CSV 파일이 다운로드되었습니다.');
+    }
+
+    function exportStandaloneHTML() {
+      // Serialize current records back into INITIAL_DATA format so the exported HTML is 100% self-contained
+      const serializedData = JSON.stringify(
+        records.map(r => (r.note ? [r.month, r.mountain, r.years, r.note] : [r.month, r.mountain, r.years]))
+      );
+
+      let currentHtml = document.documentElement.outerHTML;
+      currentHtml = currentHtml.replace(
+        /const INITIAL_DATA = \[[\s\S]*?\];/,
+        `const INITIAL_DATA = ${serializedData};`
+      );
+
+      const fullDoc = '<!DOCTYPE html>\n' + currentHtml;
+      const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8;' });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(blob, `_월별_산행지_관리대시보드_${dateStr}.html`);
+      showToast('💾 최신 산행 기록이 포함된 HTML 파일이 저장되었습니다!');
+    }
+
+    function exportJSON() {
+      const dataStr = JSON.stringify(records, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8;' });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(blob, `_산행지_백업_${dateStr}.json`);
+      showToast('📦 JSON 백업 파일이 다운로드되었습니다.');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          const valid = imported.every(item => typeof item.month === 'number' && typeof item.mountain === 'string' && Array.isArray(item.years));
+          if (!valid) throw new Error('Invalid schema');
+
+          records = imported.map((item, idx) => ({
+            id: item.id || 'imp_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+            month: Number(item.month),
+            mountain: String(item.mountain).trim(),
+            years: item.years.map(Number).sort((a, b) => a - b),
+            note: item.note ? String(item.note) : ''
+          }));
+          saveToStorage();
+          refreshAll();
+          showToast(`📂 백업 파일에서 ${records.length}건의 산행 기록을 불러왔습니다.`);
+        } catch (err) {
+          showToast('올바른  산행지 JSON 백업 파일이 아닙니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 7. UI HELPERS (DROPDOWN, TOAST, ESCAPE)
+    // =========================================================================
+    function toggleBackupMenu() {
+      const menu = document.getElementById('backupMenu');
+      menu.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (e) {
+      const menu = document.getElementById('backupMenu');
+      const btn = document.getElementById('backupMenuBtn');
+      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-rose-800 text-white border-rose-700'
+        : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `animate-toast pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium max-w-sm ${bgClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+
+</body></html>
