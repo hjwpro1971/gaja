@@ -52,12 +52,12 @@
     
     
     
-    const CACHE_NAME = 'gaja-trail-cache-v242';
+    const CACHE_NAME = 'gaja-trail-cache-v245';
     window.__GAJA_CACHE_NAME = CACHE_NAME;
 
     
     (function() {
-      const APP_BUILD = 'v20261201_direction_switch';
+      const APP_BUILD = 'v20261202_dir_history2';
       try {
         if (localStorage.getItem('gajago_app_build') !== APP_BUILD) {
           localStorage.setItem('gajago_app_build', APP_BUILD);
@@ -1131,6 +1131,7 @@
     } catch(e) {}
   }
   const HIKE_MAX_SPEED_MPS = 2.0;          
+  const HIKE_BACK_STRICT_M = 30;           
   const HIKE_BACK_SLACK_M = 150;           
   const HIKE_TURN_ARRIVE_M = 25;           
   const HIKE_LASTSEEN_SAVE_INTERVAL_MS = 5000;
@@ -1202,16 +1203,29 @@
     const pickNearestGeo = (list) => list.reduce((x, y) => (projs[y].distance < projs[x].distance ? y : x));
     if (!sess.lastSeenRd) {
       
-      const grp = [nearIdx[0]];
+      let grp = [nearIdx[0]];
       while (nearIdx.includes(grp[grp.length - 1] + 1)) grp.push(grp[grp.length - 1] + 1);
+      
+      
+      const b0 = courseBearingAt(projs[nearIdx[0]].routeDistance);
+      if (b0 !== null) {
+        const same = grp.filter(i => {
+          const bi = courseBearingAt(projs[i].routeDistance);
+          return bi === null || Math.abs(shortestAngleDiff(bi, b0)) < DIR_SWITCH_OPPOSITE_DEG;
+        });
+        if (same.length) grp = same;
+      }
       return pickNearestGeo(grp);
     }
     const elapsedS = Math.max(0, (nowTs - sess.lastSeenRd.t) / 1000);
     const maxAheadM = elapsedS * HIKE_MAX_SPEED_MPS + HIKE_BACK_SLACK_M;
-    const feas = nearIdx.filter(i => {
+
+    const inWindow = (minAhead) => nearIdx.filter(i => {
       const ahead = projs[i].routeDistance - sess.lastSeenRd.rd;
-      return ahead >= -HIKE_BACK_SLACK_M && ahead <= maxAheadM;
+      return ahead >= minAhead && ahead <= maxAheadM;
     });
+    let feas = inWindow(-HIKE_BACK_STRICT_M);
+    if (feas.length === 0) feas = inWindow(-HIKE_BACK_SLACK_M);
     if (feas.length === 0) return -1;
     const minAhead = Math.min(...feas.map(i => projs[i].routeDistance - sess.lastSeenRd.rd));
     
@@ -2770,8 +2784,20 @@
     const bothLegsNear = nearIdx.some(i => legOfSection(i) === 'out') && nearIdx.some(i => legOfSection(i) === 'back');
     const hikePhase = (rivals.length > 0 || bothLegsNear) ? decideHikePhase(best.proj.routeDistance, Date.now()) : null;
     const phaseCands = hikePhase ? nearIdx.filter(i => legOfSection(i) === hikePhase) : [];
+
     
-    const progressPick = (getTurnDistM() === null && rivals.length > 0) ? decideByProgress(nearIdx, allProj, Date.now()) : -1;
+    
+    
+    const oppositePassNear = (() => {
+      const brg = nearIdx.map(i => courseBearingAt(allProj[i].routeDistance));
+      for (let a = 0; a < nearIdx.length; a++) {
+        for (let c = a + 1; c < nearIdx.length; c++) {
+          if (brg[a] !== null && brg[c] !== null && Math.abs(shortestAngleDiff(brg[a], brg[c])) >= DIR_SWITCH_OPPOSITE_DEG) return true;
+        }
+      }
+      return false;
+    })();
+    const progressPick = (getTurnDistM() === null && (rivals.length > 0 || oppositePassNear)) ? decideByProgress(nearIdx, allProj, Date.now()) : -1;
     if (progressPick >= 0) {
       currentMilestoneIdx = progressPick;
       nextMilestoneIdx = progressPick + 1;
@@ -2795,7 +2821,7 @@
     }
     
     
-    const priorPick = (rivals.length > 0 && priorSectionIdx >= 0)
+    const priorPick = ((rivals.length > 0 || oppositePassNear) && priorSectionIdx >= 0)
       ? (nearIdx.includes(priorSectionIdx) ? priorSectionIdx : (nearIdx.includes(priorSectionIdx + 1) ? priorSectionIdx + 1 : -1))
       : -1;
     if (priorPick >= 0) {
