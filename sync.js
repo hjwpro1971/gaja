@@ -25,6 +25,13 @@
     return JSON.stringify(v);
   }
 
+  // 입력한 코드를 그대로 서버에 보내지 않고 SHA-256 해시(64자)로 바꿔 보낸다.
+  // 서버는 코드 원문을 모르고, 짧은 코드(10자~)도 서버의 길이 검사(12자)를 통과한다.
+  async function skey(code) {
+    var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hikesync:' + code));
+    return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
   async function rpc(fn, body, keepalive) {
     var r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
       method: 'POST', keepalive: !!keepalive,
@@ -57,7 +64,7 @@
     if (busy) { again = true; return; }
     busy = true; setState('busy');
     try {
-      await rpc('hike_set', { p_key: syncKey(), p_page: cfg.page, p_data: cfg.get() }, keepalive);
+      await rpc('hike_set', { p_key: await skey(syncKey()), p_page: cfg.page, p_data: cfg.get() }, keepalive);
       lsSet(dirtyKey(), '0'); stamp(); setState('ok');
     } catch (e) { setState('err'); }
     busy = false;
@@ -69,15 +76,23 @@
     if (!configured() || !syncKey()) return;
     setState('busy');
     try {
-      var r = await rpc('hike_get', { p_key: syncKey(), p_page: cfg.page });
+      var r = await rpc('hike_get', { p_key: await skey(syncKey()), p_page: cfg.page });
+      var migrated = false;
+      if (!r && syncKey().length >= 12) {                                // 해시 방식 이전(원문 코드)으로 저장된 기록이 있으면 옮겨 온다
+        r = await rpc('hike_get', { p_key: syncKey(), p_page: cfg.page });
+        migrated = !!r;
+      }
       var mine = canon(cfg.get());
       if (!r) { lsSet(dirtyKey(), '1'); await push(); return; }       // 서버가 비어 있으면 이 기기 값을 올림
       var theirs = canon(r.data);
-      if (theirs === mine) { lsSet(dirtyKey(), '0'); stamp(); setState('ok'); return; }
+      if (theirs === mine) {
+        if (migrated) { lsSet(dirtyKey(), '1'); await push(); return; }
+        lsSet(dirtyKey(), '0'); stamp(); setState('ok'); return;
+      }
       var useRemote = true;
       if (isDirty()) useRemote = false;                                  // 아직 못 올린 내 변경이 있으면 내 값이 우선
       else if (first) useRemote = confirm('서버에 저장된 등정 기록이 있습니다.\n확인 = 서버 기록 불러오기\n취소 = 이 기기 기록으로 덮어쓰기');
-      if (useRemote) { cfg.set(r.data); lsSet(dirtyKey(), '0'); stamp(); setState('ok'); }
+      if (useRemote) { cfg.set(r.data); lsSet(dirtyKey(), '0'); stamp(); setState('ok'); if (migrated) { lsSet(dirtyKey(), '1'); await push(); } }
       else { lsSet(dirtyKey(), '1'); await push(); }
     } catch (e) { setState('err'); }
   }
@@ -86,11 +101,11 @@
     if (!configured()) { alert('sync.js 상단의 SUPABASE_URL / SUPABASE_KEY를 먼저 설정해야 합니다.'); return; }
     if (state === 'err' && syncKey()) { pull(false); return; }
     var cur = syncKey();
-    var v = prompt('동기화 코드를 입력하세요 (12자 이상).\n모든 기기에서 같은 코드를 쓰면 같은 기록이 보입니다.\n비우고 확인하면 동기화를 끕니다.', cur);
+    var v = prompt('동기화 코드를 입력하세요 (10자 이상).\n모든 기기에서 같은 코드를 쓰면 같은 기록이 보입니다.\n비우고 확인하면 동기화를 끕니다.', cur);
     if (v === null) return;
     v = v.trim();
     if (!v) { lsSet(KEY_LS, ''); setState('off'); return; }
-    if (v.length < 12) { alert('코드는 12자 이상이어야 합니다.'); return; }
+    if (v.length < 10) { alert('코드는 10자 이상이어야 합니다.'); return; }
     var changedKey = v !== cur;
     lsSet(KEY_LS, v);
     pull(changedKey);
