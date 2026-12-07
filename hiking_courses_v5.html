@@ -738,14 +738,16 @@
 
   function formatMergedSpecials(row, query) {
     const isMulti = row.items.length > 1;
-    return row.items.map((item, idx) => {
-      const sp = (item.special || '').trim();
-      const prefix = isMulti ? `<div class="orig-sub"><span class="course-seq">기록 ${idx + 1}</span></div>` : '';
-      const content = sp
-        ? `<span class="special-badge">${highlightText(sp, query)}</span>`
-        : `<span style="color:#94a3b8;">-</span>`;
-      return `<div class="special-block">${prefix}${content}</div>`;
-    }).join('');
+    const validBlocks = row.items
+      .map((item, idx) => {
+        const sp = (item.special || '').trim();
+        if (!sp || sp === '-') return null;
+        const prefix = isMulti ? `<div class="orig-sub"><span class="course-seq">기록 ${idx + 1}</span></div>` : '';
+        const content = `<span class="special-badge">${highlightText(sp, query)}</span>`;
+        return `<div class="special-block">${prefix}${content}</div>`;
+      })
+      .filter(Boolean);
+    return validBlocks.join('');
   }
 
   function formatMergedDistTime(row) {
